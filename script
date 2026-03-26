@@ -1,4 +1,4 @@
-pipeline {
+ pipeline {
     agent any
 
     tools {
@@ -32,3 +32,46 @@ pipeline {
                 bat 'docker build -t %DOCKER_IMAGE% .'
             }
         }
+
+        stage('Push Image') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'USER',
+                    passwordVariable: 'PASS'
+                )]) {
+                    // Combining login and push into one block for session stability
+                    bat '''
+                    docker login -u %USER% -p %PASS%
+                    docker push %DOCKER_IMAGE%
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'kuberconfig', 
+                    variable: 'KUBECONFIG'
+                )]) {
+                    // Using the same variable logic that worked for your HTML demo
+                    bat '''
+                    set KUBECONFIG=%KUBECONFIG%
+                    kubectl apply -f deployment.yaml --validate=false
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Maven Java App deployed successfully!'
+        }
+        failure {
+            echo 'Pipeline failed. Check Maven build logs or K8s connection.'
+        }
+    }
+}
+
