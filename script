@@ -1,0 +1,34 @@
+pipeline {
+    agent any
+
+    tools {
+        // Must match the name in Jenkins > Manage Jenkins > Global Tool Configuration
+        maven 'maven_1'
+    }
+
+    environment {
+        // Change to your desired Docker Hub repository name
+        DOCKER_IMAGE = "yashmitha05/java-app:latest"
+    }
+
+    stages {
+        stage('Clone Code') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/Yashmitha-05/newmaven.git'
+            }
+        }
+
+        stage('Build with Maven') {
+            steps {
+                // Generates the .jar file in the target/ folder
+                bat 'mvn clean package'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                // Ensure your Dockerfile points to the correct .jar in the target folder
+                bat 'docker build -t %DOCKER_IMAGE% .'
+            }
+        }
